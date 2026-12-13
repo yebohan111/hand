@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="贪吃蛇 · Snake：一个用 HTML、CSS 和原生 JavaScript 写成的单文件 Canvas 贪吃蛇小游戏，无依赖、无构建，打开即玩。">
+<title>贪吃蛇 · 单文件 Canvas 小游戏</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --bg-soft: #0b1120;
+    --panel: rgba(255, 255, 255, 0.04);
+    --panel-strong: rgba(255, 255, 255, 0.065);
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #e7edf5;
+    --muted: #8b98ad;
+    --green: #34d399;
+    --green-bright: #4ade80;
+    --red: #f87171;
+    --radius: 18px;
+    --max: 1120px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 50% -10%, rgba(27, 39, 64, 0.9) 0%, rgba(10, 14, 23, 0) 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  ::selection { background: rgba(52, 211, 153, 0.28); }
+
+  .wrap {
+    width: 100%;
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ---------- 导航 ---------- */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(7, 11, 18, 0.72);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    height: 64px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .brand-mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, var(--green-bright), #16a34a);
+    box-shadow: 0 0 18px rgba(52, 211, 153, 0.45);
+    position: relative;
+  }
+
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 3px;
+    background: #05230f;
+  }
+
+  .brand em {
+    font-style: normal;
+    color: var(--green);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .nav-links a { transition: color 0.18s ease; }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    font-size: 13px;
+    color: var(--text);
+    transition: border-color 0.18s ease, background 0.18s ease;
+  }
+
+  .nav-cta:hover {
+    border-color: rgba(52, 211, 153, 0.45);
+    background: rgba(52, 211, 153, 0.08);
+  }
+
+  /* ---------- 通用按钮 ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    height: 46px;
+    padding: 0 26px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--green-bright), #22c55e);
+    color: #05230f;
+    box-shadow: 0 10px 30px rgba(34, 197, 94, 0.3);
+  }
+
+  .btn-primary:hover { box-shadow: 0 16px 38px rgba(34, 197, 94, 0.42); }
+
+  .btn-ghost {
+    background: var(--panel);
+    border-color: var(--line);
+    color: var(--text);
+  }
+
+  .btn-ghost:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: var(--panel-strong);
+  }
+
+  .btn svg { flex: none; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    padding: 84px 0 72px;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: "";
+    position: absolute;
+    width: 560px;
+    height: 560px;
+    top: -220px;
+    right: -160px;
+    background: radial-gradient(circle, rgba(52, 211, 153, 0.13), transparent 65%);
+    pointer-events: none;
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.06fr 0.94fr;
+    align-items: center;
+    gap: 56px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 22px;
+    padding: 6px 13px;
+    border: 1px solid rgba(52, 211, 153, 0.24);
+    border-radius: 999px;
+    background: rgba(52, 211, 153, 0.07);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+  }
+
+  h1 {
+    margin: 0 0 20px;
+    font-size: clamp(38px, 5.4vw, 62px);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+
+  h1 span {
+    background: linear-gradient(120deg, #6ee7b7 0%, var(--green) 45%, #22c55e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero-desc {
+    max-width: 520px;
+    margin: 0 0 30px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.85;
+  }
+
+  .hero-desc b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 34px;
+    margin: 38px 0 0;
+    padding: 22px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    list-style: none;
+  }
+
+  .hero-stats strong {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-stats span {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  /* ---------- 棋盘预览 ---------- */
+  .preview {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    margin-left: auto;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(22, 32, 52, 0.85), rgba(10, 14, 23, 0.95));
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(255, 255, 255, 0.02);
+    overflow: hidden;
+  }
+
+  .preview-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .preview-bar i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .preview-bar i:first-child { background: rgba(248, 113, 113, 0.7); }
+  .preview-bar i:nth-child(2) { background: rgba(251, 191, 36, 0.65); }
+  .preview-bar i:nth-child(3) { background: rgba(52, 211, 153, 0.75); }
+
+  .preview-bar span { margin-left: auto; }
+
+  .board {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    margin: 14px;
+    border-radius: 14px;
+    background-color: #0f1420;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 10% 10%, 10% 10%;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+
+  .seg {
+    position: absolute;
+    width: 6.4%;
+    height: 6.4%;
+    border-radius: 4px;
+    background: hsl(var(--hue, 152), 68%, var(--light, 55%));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
+  .seg.head {
+    --light: 62%;
+    display: grid;
+    place-content: center;
+    grid-auto-flow: column;
+    gap: 12%;
+  }
+
+  .seg.head::before,
+  .seg.head::after {
+    content: "";
+    width: 17%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    background: #06301c;
+  }
+
+  .food {
+    position: absolute;
+    width: 4.6%;
+    height: 4.6%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, #fecdd3, #f87171 55%, #dc2626);
+    box-shadow: 0 0 16px rgba(248, 113, 113, 0.85);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.28); opacity: 0.82; }
+  }
+
+  .preview-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 18px 16px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .preview-foot b {
+    color: var(--green);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 区块 ---------- */
+  section { padding: 82px 0; scroll-margin-top: 76px; }
+
+  .section-head {
+    max-width: 640px;
+    margin: 0 0 44px;
+  }
+
+  .section-tag {
+    display: block;
+    margin: 0 0 12px;
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  h2 {
+    margin: 0 0 14px;
+    font-size: clamp(26px, 3.4vw, 36px);
+    letter-spacing: -0.01em;
+    font-weight: 700;
+  }
+
+  .section-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.85;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .card {
+    position: relative;
+    padding: 26px 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(52, 211, 153, 0.28);
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.07), rgba(255, 255, 255, 0.015));
+  }
+
+  .card-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 18px;
+    border: 1px solid rgba(52, 211, 153, 0.22);
+    border-radius: 11px;
+    background: rgba(52, 211, 153, 0.08);
+    color: var(--green);
+  }
+
+  .card h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.8;
+  }
+
+  /* ---------- 玩法 ---------- */
+  .play-grid {
+    display: grid;
+    grid-template-columns: 0.92fr 1.08fr;
+    gap: 40px;
+    align-items: center;
+  }
+
+  .keyboard {
+    padding: 30px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(22, 32, 52, 0.6), rgba(10, 14, 23, 0.6));
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(2, 64px);
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 22px;
+  }
+
+  .key {
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    font-size: 18px;
+    font-weight: 700;
+    color: #c9d4e4;
+  }
+
+  .key.w { grid-column: 2; grid-row: 1; }
+  .key.a { grid-column: 1; grid-row: 2; }
+  .key.s { grid-column: 2; grid-row: 2; }
+  .key.d { grid-column: 3; grid-row: 2; }
+
+  .space-key {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 11px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025));
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.32);
+    color: #c9d4e4;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-align: center;
+  }
+
+  .rules {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rules li {
+    display: flex;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 13px;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.75;
+  }
+
+  .rules b {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin-top: 1px;
+    border-radius: 7px;
+    background: rgba(52, 211, 153, 0.12);
+    color: var(--green);
+    font-size: 12px;
+  }
+
+  .rules strong { color: var(--text); font-weight: 600; }
+
+  /* ---------- 试玩 ---------- */
+  .demo-frame {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.03);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+  }
+
+  .demo-frame iframe {
+    display: block;
+    width: 100%;
+    height: 660px;
+    border: 0;
+    border-radius: 16px;
+    background: #0a0e17;
+  }
+
+  .demo-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 16px 4px 0;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .demo-note a {
+    color: var(--green);
+    border-bottom: 1px solid rgba(52, 211, 153, 0.35);
+  }
+
+  /* ---------- 技术 ---------- */
+  .tech-grid {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 40px;
+    align-items: start;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chips li {
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: #b6c2d4;
+    font-size: 12.5px;
+  }
+
+  .code-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #0a0f1a;
+    overflow: hidden;
+  }
+
+  .code-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: #6f7d92;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  .code-top i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .code-top span { margin-left: auto; }
+
+  pre {
+    margin: 0;
+    padding: 22px 18px;
+    overflow-x: auto;
+    font-family: Consolas, "SFMono-Regular", "Cascadia Code", monospace;
+    font-size: 12.5px;
+    line-height: 1.9;
+    color: #c7d2e3;
+  }
+
+  .tok-key { color: #c084fc; }
+  .tok-fn { color: #38bdf8; }
+  .tok-num { color: #fbbf24; }
+  .tok-com { color: #64748b; }
+
+  .tech-list {
+    display: grid;
+    gap: 14px;
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tech-list li {
+    padding-left: 18px;
+    border-left: 2px solid rgba(52, 211, 153, 0.35);
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .tech-list strong { color: var(--text); font-weight: 600; }
+
+  /* ---------- 快速开始 ---------- */
+  .start-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    padding: 38px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background:
+      radial-gradient(circle at 0% 0%, rgba(52, 211, 153, 0.1), transparent 45%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+  }
+
+  .start-card h2 { font-size: 28px; }
+
+  .start-card p {
+    margin: 0 0 22px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .cmd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 15px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 11px;
+    background: #0a0f1a;
+    font-family: Consolas, "SFMono-Regular", monospace;
+    font-size: 12.5px;
+    color: #b9c6d8;
+    overflow-x: auto;
+  }
+
+  .cmd code { white-space: nowrap; }
+
+  .copy {
+    flex: none;
+    margin-left: auto;
+    padding: 5px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .copy:hover { color: var(--green); border-color: rgba(52, 211, 153, 0.4); }
+
+  .steps {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .steps li {
+    position: relative;
+    padding: 15px 18px 15px 52px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.18);
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.7;
+    counter-increment: step;
+  }
+
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 17px;
+    top: 16px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(52, 211, 153, 0.13);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .steps strong { color: var(--text); font-weight: 600; }
+
+  /* ---------- 页脚 ---------- */
+  footer {
+    padding: 34px 0 46px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .foot-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .foot-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .foot-links a { transition: color 0.18s ease; }
+  .foot-links a:hover { color: var(--green); }
+
+  /* ---------- 动画 ---------- */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .reveal.in {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .food { animation: none; }
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 900px) {
+    .hero { padding: 60px 0 48px; }
+    .hero-grid { grid-template-columns: 1fr; gap: 44px; }
+    .preview { margin: 0 auto; }
+    .features { grid-template-columns: repeat(2, 1fr); }
+    .play-grid, .tech-grid, .start-card { grid-template-columns: 1fr; }
+    section { padding: 62px 0; }
+  }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 0 18px; }
+    .nav-links a:not(.nav-cta) { display: none; }
+    .features { grid-template-columns: 1fr; }
+    .hero-stats { gap: 22px; }
+    .demo-frame iframe { height: 600px; }
+    .start-card { padding: 26px 22px; }
+    .section-head { margin-bottom: 32px; }
+    .keyboard { padding: 22px; }
+    .keys { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px); }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true"></span>
+      贪吃蛇<em>.</em>
+    </a>
+    <div class="nav-links">
+      <a href="#features">特性</a>
+      <a href="#how">玩法</a>
+      <a href="#demo">试玩</a>
+      <a href="#tech">技术</a>
+      <a class="nav-cta" href="https://github.com/yebohan111/hand" target="_blank" rel="noopener">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.53-.49-.34-.86-.84-1.09-.84-1.09-.69-.47.05-.46.05-.46.76.05 1.16.78 1.16.78.67 1.16 1.77.83 2.2.63.07-.49.26-.83.47-1.02-1.61-.18-3.3-.8-3.3-3.58 0-.79.28-1.43.75-1.94-.08-.18-.33-.92.07-1.92 0 0 .61-.2 2.01.75A6.9 6.9 0 0 1 8 3.84c.62 0 1.24.08 1.83.25 1.4-.95 2.01-.75 2.01-.75.4 1 .15 1.74.07 1.92.47.51.75 1.15.75 1.94 0 2.79-1.7 3.4-3.31 3.58.26.22.49.66.49 1.33 0 .96-.01 1.73-.01 1.97 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+        </svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Single-file Canvas Game</p>
+      <h1>贪吃蛇，<br>只有<span>一页代码</span>。</h1>
+      <p class="hero-desc">
+        一个用 <b>HTML + CSS + 原生 JavaScript</b> 写成的贪吃蛇小游戏。
+        没有框架、没有依赖、没有构建步骤，打开网页就能玩。
+        全部逻辑都在一个文件里，适合阅读、学习和二次修改。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="snake-game.html">
+          立即试玩
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 8h10M9 4l4 4-4 4"/>
+          </svg>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/yebohan111/hand" target="_blank" rel="noopener">
+          查看源码
+        </a>
+      </div>
+      <ul class="hero-stats">
+        <li><strong>1</strong><span>个文件</span></li>
+        <li><strong>0</strong><span>个依赖</span></li>
+        <li><strong>20 × 20</strong><span>棋盘格</span></li>
+        <li><strong>MIT</strong><span>开源协议</span></li>
+      </ul>
+    </div>
+
+    <div class="preview" aria-hidden="true">
+      <div class="preview-bar">
+        <i></i><i></i><i></i>
+        <span>snake-game.html</span>
+      </div>
+      <div class="board">
+        <span class="seg" style="left: 42%; top: 36%; --hue: 152; --light: 30%;"></span>
+        <span class="seg" style="left: 49%; top: 36%; --hue: 152; --light: 38%;"></span>
+        <span class="seg" style="left: 56%; top: 36%; --hue: 152; --light: 46%;"></span>
+        <span class="seg" style="left: 56%; top: 44%; --hue: 152; --light: 52%;"></span>
+        <span class="seg" style="left: 56%; top: 52%; --hue: 152; --light: 58%;"></span>
+        <span class="seg head" style="left: 63%; top: 52%; --hue: 152; --light: 62%;"></span>
+        <span class="food" style="left: 79%; top: 74%;"></span>
+      </div>
+      <div class="preview-foot">
+        <span>渲染示意 · 20 × 20</span>
+        <span>得分 <b>12</b></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">Features</span>
+      <h2>小而完整，打开即玩</h2>
+      <p>没有复杂的工程配置，也没有外部资源。一个 HTML 文件，包含了这个游戏需要的一切。</p>
+    </div>
+
+    <div class="features">
+      <article class="card reveal">
+        <div class="card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/>
+          </svg>
+        </div>
+        <h3>单文件实现</h3>
+        <p>结构、样式和游戏逻辑全部集中在 <code>snake-game.html</code> 中，方便阅读、复制和修改。</p>
+      </article>
+
+      <article class="card reveal">
+        <div class="card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>
+          </svg>
+        </div>
+        <h3>WASD 键盘操控</h3>
+        <p>W、A、S、D 分别控制上、左、下、右，空格键随时暂停或继续，操作直观。</p>
+      </article>
+
+      <article class="card reveal">
+        <div class="card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>
+          </svg>
+        </div>
+        <h3>动态难度</h3>
+        <p>每吃到 2 个果实，移动间隔减少 5ms，速度逐步提升，最快 65ms 一步。</p>
+      </article>
+
+      <article class="card reveal">
+        <div class="card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>
+          </svg>
+        </div>
+        <h3>最高分记录</h3>
+        <p>最高分保存在浏览器 <code>localStorage</code> 中，刷新页面或下次打开仍然保留。</p>
+      </article>
+
+      <article class="card reveal">
+        <div class="card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/><path d="m3 17 9 5 9-5"/>
+          </svg>
+        </div>
+        <h3>输入队列</h3>
+        <p>最多缓存 2 个转向指令，并过滤反向和重复输入，减少快速操作时的误判。</p>
+      </article>
+
+      <article class="card reveal">
+        <div class="card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
+          </svg>
+        </div>
+        <h3>响应式与 Canvas 渲染</h3>
+        <p>棋盘宽度随屏幕自适应；渐变果实、蛇身色阶和蛇眼朝向全部由 Canvas 2D 绘制。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">How to play</span>
+      <h2>三分钟上手</h2>
+      <p>控制蛇吃掉红色果实，每吃一个得 1 分。得分越高，蛇跑得越快。</p>
+    </div>
+
+    <div class="play-grid">
+      <div class="keyboard reveal" aria-hidden="true">
+        <div class="keys">
+          <span class="key w">W</span>
+          <span class="key a">A</span>
+          <span class="key s">S</span>
+          <span class="key d">D</span>
+        </div>
+        <span class="space-key">SPACE · 暂停 / 继续</span>
+      </div>
+
+      <ul class="rules reveal">
+        <li><b>1</b><span><strong>移动：</strong>使用 W / A / S / D 控制方向，蛇会持续向前移动。</span></li>
+        <li><b>2</b><span><strong>得分：</strong>吃到红色果实加 1 分，蛇身随之变长，每 2 分提升一次速度。</span></li>
+        <li><b>3</b><span><strong>结束：</strong>撞到墙壁或咬到自己的身体，本局结束，最高分会自动保存。</span></li>
+        <li><b>4</b><span><strong>暂停：</strong>按空格键暂停或继续，也可以点击遮罩上的按钮操作。</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">Live demo</span>
+      <h2>现在就玩一局</h2>
+      <p>下面是游戏本体。点击画面让它获得键盘焦点，然后用 W / A / S / D 开始。</p>
+    </div>
+
+    <div class="demo-frame reveal">
+      <iframe src="snake-game.html" title="贪吃蛇在线试玩" loading="lazy"></iframe>
+    </div>
+    <div class="demo-note">
+      <span>键盘没有反应时，先点击一下游戏画面。若内嵌区域操作不便，可在新页面打开。</span>
+      <a href="snake-game.html">全屏试玩 →</a>
+    </div>
+  </div>
+</section>
+
+<section id="tech">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="section-tag">Under the hood</span>
+      <h2>简单，但不粗糙</h2>
+      <p>核心是一个与帧率无关的固定步长循环，加上一套轻量的状态管理。</p>
+    </div>
+
+    <div class="tech-grid">
+      <div class="reveal">
+        <ul class="tech-list">
+          <li><strong>固定步长循环：</strong>用 <code>requestAnimationFrame</code> 驱动渲染，通过时间累加器控制逻辑更新，让速度不受显示器帧率影响。</li>
+          <li><strong>状态驱动：</strong>蛇身、方向、输入队列、果实、得分和最高分集中维护，状态切换清晰。</li>
+          <li><strong>纯 Canvas 绘制：</strong>没有图片资源，果实渐变、蛇身色阶、蛇眼和圆角方块全部由代码绘制。</li>
+          <li><strong>持久化：</strong>最高分写入 <code>localStorage</code>，键名为 <code>snake-best</code>。</li>
+        </ul>
+        <ul class="chips">
+          <li>HTML5 Canvas</li>
+          <li>Vanilla JavaScript</li>
+          <li>requestAnimationFrame</li>
+          <li>localStorage</li>
+          <li>CSS Grid</li>
+          <li>Responsive</li>
+        </ul>
+      </div>
+
+      <div class="code-card reveal">
+        <div class="code-top"><i></i><i></i><i></i><span>game loop</span></div>
+        <pre><code><span class="tok-com">// 时间累加器：按固定间隔推进游戏状态</span>
+<span class="tok-key">if</span> (state === <span class="tok-num">'running'</span>) {
+  acc += dt;
+  <span class="tok-key">while</span> (acc &gt;= interval) {
+    acc -= interval;
+    <span class="tok-fn">step</span>();
+    <span class="tok-key">if</span> (state !== <span class="tok-num">'running'</span>) <span class="tok-key">break</span>;
+  }
+}
+
+<span class="tok-com">// 每吃 2 个果实，间隔减少 5ms，最低 65ms</span>
+interval = Math.<span class="tok-fn">max</span>(
+  MIN_INTERVAL,
+  BASE_INTERVAL - Math.<span class="tok-fn">floor</span>(score / <span class="tok-num">2</span>) * <span class="tok-num">5</span>
+);</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <div class="start-card reveal">
+      <div>
+        <span class="section-tag">Quick start</span>
+        <h2>本地运行</h2>
+        <p>项目没有构建步骤。直接双击打开 <code>snake-game.html</code>，或者用任意静态服务器托管。</p>
+        <div class="cmd">
+          <code id="cmd-text">python -m http.server 8000</code>
+          <button class="copy" id="copy-btn" type="button">复制</button>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li><strong>获取代码：</strong>克隆仓库，或直接从 GitHub 下载 ZIP。</li>
+        <li><strong>启动服务：</strong>在仓库目录运行上面的命令。</li>
+        <li><strong>开始游戏：</strong>访问 <code>http://localhost:8000/snake-game.html</code>。</li>
+        <li><strong>阅读源码：</strong>所有实现都在 <code>snake-game.html</code> 中。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <span>© 2026 yebohan111 · 基于 MIT License 开源</span>
+    <div class="foot-links">
+      <a href="https://github.com/yebohan111/hand" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a href="snake-game.html">开始游戏</a>
+      <a href="#top">回到顶部 ↑</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var items = document.querySelectorAll('.reveal');
+
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('in'); });
+    } else {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      items.forEach(function (el) { observer.observe(el); });
+    }
+
+    var copyBtn = document.getElementById('copy-btn');
+    var cmdText = document.getElementById('cmd-text');
+    if (copyBtn && cmdText) {
+      copyBtn.addEventListener('click', function () {
+        var text = cmdText.textContent;
+        var done = function () {
+          copyBtn.textContent = '已复制';
+          setTimeout(function () { copyBtn.textContent = '复制'; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {});
+        } else {
+          var area = document.createElement('textarea');
+          area.value = text;
+          document.body.appendChild(area);
+          area.select();
+          try { document.execCommand('copy'); done(); } catch (e) {}
+          document.body.removeChild(area);
+        }
+      });
+    }
+  })();
+</script>
+</body>
+</html>
